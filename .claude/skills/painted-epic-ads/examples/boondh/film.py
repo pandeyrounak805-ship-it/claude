@@ -110,7 +110,7 @@ def s14():                                           # his eyes open, and the mo
     return f
 def s15():                                           # she laughs through the one tear
     m = Meeru(); stage(SKY, look_at=(0, 0, 2.4), scale=.42, sun=(-70, 150, 104), key=.85); light('AREA', (3.2, -2.6, .9), (0, 0, 2.4), 70, CY, 2)
-    def f(t): m.expr('part' if t < .5 else 'smile', cl((t-.35)/1.5)+.001); k = ease(t, .4, .8); m.pose(.98-.08*k-.62*k*(1-blink(t, 1.15, .5)), .85-.35*k, 0, look=(0, 4), wind=.3, t=t); m.head.rotation_euler = (math.radians(-3*k), math.radians(5*k), 0); m.head.location = (0, -.03, .52+.02*k); cam((.25, -4.6+.45*out(t, 0, 1.8, 2), 2.44), (0, 0, 2.47), 122)
+    def f(t): m.expr('part' if t < .5 else 'smile', cl((t-.45)/1.5)+.001 if t > .45 else 0); k = ease(t, .4, .8); m.pose(.98-.08*k-.62*k*(1-blink(t, 1.15, .5)), .85-.35*k, 0, look=(0, 4), wind=.3, t=t); m.head.rotation_euler = (math.radians(-3*k), math.radians(5*k), 0); m.head.location = (0, -.03, .52+.02*k); cam((.25, -4.6+.45*out(t, 0, 1.8, 2), 2.44), (0, 0, 2.47), 122)
     return f
 RIVER = [(2, 64, 0), (-9, 50, 0), (8, 38, 0), (-7, 26, 0), (6, 15, 0), (-4, 5, 0), (3, -5, 0), (-1, -16, 0), (2, -30, 0)]
 class Bushes:                                        # clumped trees that pop up where the water has passed

@@ -44,24 +44,21 @@ class Meeru:
     def __init__(s, detail=1.0):
         s.root = empty('meeru'); s.hip = empty('m_hip', (0, 0, 1.18), s.root); s.torso = empty('m_torso', (0, 0, .05), s.hip); s.neck = empty('m_neck', (0, .02, .76), s.torso); s.head = empty('m_head', (0, -.03, .52), s.neck); s.head.scale = (.62,)*3; H = s.head
         skin = lambda lz, lr: paint('m_skin', '#c8966c', '#8f5f3e', '#ecc095', stroke=2.2, bump=.12, rim='#ffc98a', rim_amt=.4, sss=.07, tints=[((sx*.26, -.32, -.12), (.17, .3, .12), '#d0704e', .08) for sx in (-1, 1)]+[((sx*.20, -.42, .12), (.24, .2, .13), '#8a4a33', .55) for sx in (-1, 1)]+[((0, -.40, lz), (.105, .10, lr), '#a13a34', .95), ((0, -.55, -.14), (.05, .10, .06), '#c9603f', .18)]); s.skin = sk = skin(-.330, .048); s.faces = {}; D = detail
-        for nm, o, sm in (('calm', 0, 0), ('part', .38, 0), ('shock', 1, 0), ('smile', .0, 1)): v, f = mesh('meeru_'+nm, face_f(o, sm, nm), (-.6, -.75, -.78), (.6, .65, .75), int(230*D), key=(o, sm, 8)); s.faces[nm] = add('m_'+nm, v, f, sk if o < .9 else skin(-.385, .092), H)
-        dk = paint('m_mouth', '#4a1410', '#20060a', '#7a2a20', bump=0, rim_amt=0); bv, bf = ball(); s.mouth = add('m_in', bv*[.13, .05, .14], bf, dk, H, loc=(0, -.235, -.40)); s.teeth = add('m_te', *mesh('m_teeth', lambda p: hull(p, [(-.075, -.03, .0), (.075, -.03, 0), (-.07, -.03, -.035), (.07, -.03, -.035), (-.075, .06, 0), (.075, .06, 0), (-.07, .06, -.035), (.07, .06, -.035)], .012), (-.12, -.08, -.08), (.12, .1, .05), 50), paint('m_tooth', '#f3e6d2', '#cdb79a', '#ffffff', bump=0, rim_amt=0), H, loc=(0, -.285, -.318))
+        for nm, o, sm in (('calm', 0, 0), ('part', .38, 0), ('shock', 1, 0), ('smile', .0, 1)): v, f = mesh('meeru_'+nm, face_f(o, sm, nm), (-.6, -.75, -.78), (.6, .65, .75), int(230*D), key=(o, sm, 8)); s.faces[nm] = add('m_'+nm, v, f, sk if o < .1 else skin(-.385, .092) if o > .9 else skin(-.350, .062), H)
+        dk = paint('m_mouth', '#4a1410', '#20060a', '#7a2a20', bump=0, rim_amt=0); bv, bf = ball(); s.mouth = add('m_in', bv*[.075, .05, .10], bf, dk, H, loc=(0, -.235, -.40)); s.teeth = add('m_te', *mesh('m_teeth', lambda p: hull(p, [(-.075, -.03, .0), (.075, -.03, 0), (-.07, -.03, -.035), (.07, -.03, -.035), (-.075, .06, 0), (.075, .06, 0), (-.07, .06, -.035), (.07, .06, -.035)], .012), (-.12, -.08, -.08), (.12, .1, .05), 50), paint('m_tooth', '#f3e6d2', '#cdb79a', '#ffffff', bump=0, rim_amt=0), H, loc=(0, -.285, -.318))
         em = eyemat('m_eye', '#74441f', '#1a0a05', .50, .58, '#fdf4ea'); lash = paint('m_lash', '#100807', '#0a0504', '#1f120f', bump=0, rim_amt=.03); lidm = paint('m_lidm', '#a8683f', '#7c4529', '#c98a5c', bump=.08, rim_amt=.2); s.eyes = []; s.lids = []; s.lash = []; s.kohl = []; s.brow = []; s.e = 'calm'
         for sx in (-1, 1):
             e = empty('m_eyeroot', EC*V(sx, 1, 1), H); e.scale = ER; s.eyes.append(add('m_eyeb', bv, bf, em, e)); fl = (lambda q: q) if sx > 0 else (lambda q: q[:, ::-1])
             A, B, C_ = s._lid(sx, 1); s.lids.append(add('m_lid', A[0], fl(A[1]), lidm, H)); s.lash.append(add('m_lash', *B, lash, H)); s.kohl.append(add('m_kohl', *C_, lash, H))
             br = empty('m_brow', (sx*.19, -.415, .245), H); add('m_browm', *tube([(-sx*.125, -.010, -.022), (-sx*.04, -.012, .012), (sx*.06, .012, .034), (sx*.145, .065, .018), (sx*.20, .125, -.030)], (.003, .019, .021, .014, .003), 60, 12, flat_=.55, up=(0, 1, 0)), lash, br); s.brow.append(br)
         add('m_bindi', bv*[.026, .010, .026], bf, paint('m_bindi', '#c8321c', '#8f1f12', '#ef5a34', bump=0, rim_amt=0), H, loc=(0, -.399, .255))
-        s.tear = [add('m_tear', bv*[.015, .010, .020], bf, s._tearmat(), H, loc=(sx*.20, -.46, -.06)) for sx in (-1, 1)]
-        # hair: a cap, combed strands from the parting, flyaways
+        s.tear = [add('m_tear', bv*np.stack([1-.7*np.clip(bv[:, 2], 0, 1)**1.3, 1+0*bv[:, 0], 1+.9*np.clip(bv[:, 2], 0, 1)], -1)*[.012, .008, .015], bf, s._tearmat(), H, loc=(sx*.20, -.46, -.06)) for sx in (-1, 1)]
+        # hair: a cap, combed strands from the parting. No flyaways: a few loose strands read as scratches
         hd = hairmat('m_hair', '#0d0808', '#1d1210', '#3c2620', rim='#ffb97a', rim_amt=.55, rough=.42); cm = paint('m_capm', '#150c0b', '#0a0606', '#2b1a16', bump=.1, rim_amt=.15); v, f = mesh('meeru_cap', f_cap, (-.6, -.6, -.45), (.6, .75, .8), int(120*D)); add('m_cap', v, f, cm, H)
         g = np.random.default_rng(3); n = int(3600*D); u = g.random(n); sd = g.choice([-1, 1], n); k = 16; t = np.linspace(0, 1, k); a0 = -1.02+u*2.0; P = np.zeros((n, k, 3)); lift = 1.008+.03*g.random(n)
         for i in range(k):                          # each strand leaves the parting, drapes round the skull and gathers at the nape
             q = t[i]; al = a0*(1-q)+(1.55-.35*q)*q; ph = sd*(.02+1.62*np.sin(q*1.35)*(1-.0*u))*(1-.62*q**4); x = np.sin(ph)*np.cos(al*.55*(1-q*.4)); y = np.sin(al)*np.cos(ph*.55); z = np.cos(al)*np.cos(ph); nr = np.sqrt(x*x+y*y+z*z); P[:, i] = np.stack([.452*x/nr, .13+.472*y/nr, .20+.478*z/nr], -1)*1; P[:, i] = V(0, .13, .20)+(P[:, i]-V(0, .13, .20))*lift[:, None]
         strands('m_comb', P, np.full((n, k), .0042)*np.linspace(1, .6, k), hd, H)
-        F_ = []
-        for i in range(11): sx = g.choice([-1, 1]); a = np.array([sx*g.uniform(.05, .46), g.uniform(.05, .4), g.uniform(.15, .62)]); a = V(0, .13, .2)+(a-V(0, .13, .2))/np.linalg.norm((a-V(0, .13, .2))/V(.46, .48, .48)); d = np.array([sx*g.uniform(.05, .28), .1, g.uniform(-.25, .16)]); F_.append(cat([a, a+d*.4+[0, 0, .07], a+d], 10))
-        strands('m_fly', np.array(F_), np.linspace(.0022, .0004, 10)[None].repeat(11, 0), hd, H)
         s.hd = hd; s.D = D; s.braid = []; s._braid(first=True)
         rd = paint('m_red', '#a8492f', '#6a241b', '#d57a55', stroke=3, bump=.35, rim_amt=.6, cloth=True); cr = paint('m_cream', '#e3cba6', '#a9835e', '#fbecd0', stroke=2.6, bump=.35, rim_amt=.6, cloth=True); s.mar = mar = paint('m_mar', '#d99a45', '#97591f', '#f7c677', stroke=3, bump=.35, rim_amt=.7, cloth=True); cop = paint('m_cop', '#c9803f', '#6e3a1c', '#ffcf90', rough=.3, spec=.8, bump=.1); gold = paint('m_gold', '#e0a23c', '#8a5218', '#ffe2a0', rough=.25, spec=.9, bump=.1)
         s.tie = add('m_tie', *mesh('m_tie', lambda p: ell(p, (0, 0, 0), (.085, .085, .06)), (-.12,)*3, (.12,)*3, 30), rd, s.root)
@@ -108,8 +105,8 @@ class Meeru:
         x = at[0]+k*.25+q*w*.35+rp*.4; y = at[1]+k*(.25+1.5*wind)+0*q; z = at[2]-k*(1.25-1.05*wind)-k**2*.15+q*w+rp; v = np.stack([x+0*z, y+0*z, z], -1).reshape(-1, 3); i, j = np.meshgrid(np.arange(n-1), np.arange(m-1), indexing='ij'); f = np.stack([i*m+j, i*m+j+1, (i+1)*m+j+1, (i+1)*m+j], -1).reshape(-1, 4); return v, f
     def expr(s, e, tear=0):
         for k, o in s.faces.items(): o.hide_render = k != e
-        op = {'calm': 0, 'part': .4, 'shock': 1, 'smile': 0}[e]; s.e = e; s.mouth.hide_render = s.teeth.hide_render = op == 0; s.teeth.location = (0, -.285, -.318)
-        for o in s.tear: o.hide_render = not tear; o.location.z = -.055-.20*tear; o.location.y = -.452+.085*tear**1.5; o.scale = (1, 1, 1.0+.8*tear)
+        op = {'calm': 0, 'part': .4, 'shock': 1, 'smile': 0}[e]; s.e = e; s.mouth.hide_render = op == 0; s.teeth.hide_render = op < .9; s.teeth.location = (0, -.285, -.318)
+        for i, o in enumerate(s.tear): o.hide_render = not tear or i == 0; o.location.z = -.055-.20*tear; o.location.y = -.452+.085*tear**1.5; o.scale = (1, 1, 1.0+.8*tear)
     def pose(s, open_=.85, brow=0, frown=0, look=(0, 0), wind=.12, t=0, grip=(0, 0), run=None, guide=None):
         """open_ 0 shut .. 1 wide; frown pinches the brows; run = phase in turns, or None to leave the limbs alone"""
         for i, sx in enumerate((-1, 1)):
