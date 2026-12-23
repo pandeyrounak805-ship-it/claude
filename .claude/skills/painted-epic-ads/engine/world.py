@@ -32,5 +32,6 @@ def shadow(parent, rx, ry, dark=.72, col='#4a1a0c'):
 def reach(g, r): g['ground'].data.materials[0].node_tree.nodes['reach'].outputs[0].default_value = r
 def stage(sky_path, sun=(0, 150, 170), key=1.0, sky_scale=.55, shade=.5, look_at=(0, 0, 5), scale=1.0, **gk):
     """the whole set with its light; scale widens the lamps for bigger subjects"""
+    r = S().render; sky_scale *= 1.9 if r.resolution_y > r.resolution_x else 1      # tall frames see higher
     ambient('#8a86b8', shade); backdrop(sky_path, scale=sky_scale, dist=900); g = ground(0, **gk); hills(); d = sundisc(*sun) if sun else None; x, y, z = look_at; k = scale
     L = [light('SUN', (0, 60, 22), (0, 0, 5), 6.0, '#ffb765', .03), light('AREA', (x-13*k, y-9*k, z+8*k), look_at, 2300*key*k*k, '#ffc394', 2.5*k), light('AREA', (x+14*k, y-6*k, z), look_at, 520*k*k, '#9298e4', 6*k), light('AREA', (x, y-6*k, z-4.7*k), look_at, 62*k*k, '#ff9a5c', 6*k)]; return dict(ground=g, sun=d, lights=L)

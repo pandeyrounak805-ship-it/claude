@@ -49,4 +49,4 @@ The style is a genre; the characters, story, marks and music of a reference belo
 - `engine/`: `sculpt` (shape maths), `look` (materials, hair, camera, light), `world` (sky, sun, ground), `cast_baba`, `cast_meeru`, `props` (jug, staff, giant hand, dust, water, elephant spirit), `finish` (paint pass), `render` (runner)
 - `scripts/`: `setup.sh`, `analyze_ref.py`, `score.py`, `endcard.mjs`, `clips.py`, `assemble.py`
 - `references/`: `style.md`, `story.md`, `engine.md`, `meta.md`
-- `examples/boondh/`: `film.py`, `cues.json`, `edit.json`
+- `examples/boondh/`: `film.py`, `cues.json`, `edit.json`, `preview.mp4` (what this pipeline produced)
