@@ -4,7 +4,7 @@ edit.json: {"w":1920,"h":1080,"fps":24,"music":"score.wav","music_db":0,"clip_au
  "shots":[{"src":"clip1.mp4","in":0.4,"out":1.9,"speed":1.0,"crop":[zoom,cx,cy],"to":[zoom,cx,cy],"grade":"warm|cool|none","audio_db":-6,"flash":0.0}],
  "endcard":{"seconds":3,"png":"card.png","bg":"last"}}
 crop/to: start and end framing (zoom>=1, centre 0..1). Every shot is conformed to the same size, 24 fps and grade."""
-import sys, json, subprocess, os, tempfile
+import sys, json, re, subprocess, os, tempfile
 from concurrent.futures import ThreadPoolExecutor
 E = json.load(open(sys.argv[1])); out = sys.argv[2]; base = os.path.dirname(os.path.abspath(sys.argv[1]))
 W, H, F = E.get('w', 1920), E.get('h', 1080), E.get('fps', 24); tmp = tempfile.mkdtemp(prefix='cut_')
@@ -29,7 +29,7 @@ def cut(a):
     sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(s['in']), '-t', str(d + .2), '-i', f, '-an', '-vf', vf, '-frames:v', str(L), '-r', str(F), '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', v])
     w = f'{tmp}/{i:03d}.wav'; g = s.get('audio_db', E.get('clip_audio_db', -8))
     if has_audio(f) and g > -60:
-        tempo = f'atempo={min(2, max(.5, sp))},'; af = f"{tempo}volume={g}dB,afade=t=in:d=.02,afade=t=out:st={max(0, T-.06)}:d=.06,apad"
+        tempo = f'atempo={min(2, max(.5, sp))},'; af = f"{tempo}volume={g}dB,afade=t=in:d=0.02,afade=t=out:st={max(0, T-.06)}:d=0.06,apad"
         sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(s['in']), '-t', str(d), '-i', f, '-vn', '-af', af, '-t', str(T), '-ar', '48000', '-ac', '2', w])
     else: sh(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', str(T), w])
     return v, w, T
@@ -38,7 +38,7 @@ if E.get('endcard'):
     c = E['endcard']; T = c['seconds']; lf = f'{tmp}/last.png'
     sh(['ffmpeg', '-v', 'error', '-y', '-sseof', '-0.1', '-i', parts[-1][0], '-frames:v', '1', '-update', '1', lf])
     # last picture sinks to near-black and the card rises over it, as in the reference
-    fc = f"[0]scale={W}:{H},eq=brightness=-.30:saturation=.75:contrast=.55,format=rgba[b];[0]scale={W}:{H},format=rgba,fade=t=out:st=0:d=.35:alpha=1[l];[b][l]overlay[x];[1]scale={W}:{H},format=rgba,fade=t=in:st=.3:d=.4:alpha=1[k];[x][k]overlay,format=yuv420p[v]"
+    fc = f"[0]scale={W}:{H},colorchannelmixer=rr=0.27:gg=0.24:bb=0.28,format=rgba[b];[0]scale={W}:{H},format=rgba,fade=t=out:st=0:d=0.35:alpha=1[l];[b][l]overlay[x];[1]scale={W}:{H},format=rgba,fade=t=in:st=0.3:d=0.4:alpha=1[k];[x][k]overlay,format=yuv420p[v]"
     v = f'{tmp}/end.mp4'; w = f'{tmp}/end.wav'
     sh(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-r', str(F), '-t', str(T), '-i', lf, '-loop', '1', '-r', str(F), '-t', str(T), '-i', p(c['png']), '-filter_complex', fc, '-map', '[v]', '-r', str(F), '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', v])
     sh(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', str(T), w]); parts.append((v, w, T))
@@ -48,6 +48,8 @@ for i, x in enumerate(parts): print(f'{i+1:2d} {t:6.2f} +{x[2]:.2f}'); t += x[2]
 mix = '[1]anull[c]'; ins = ['-f', 'concat', '-safe', '0', '-i', f'{tmp}/v.txt', '-f', 'concat', '-safe', '0', '-i', f'{tmp}/a.txt']
 if E.get('music'):
     ins += ['-i', p(E['music'])]; mix = f"[2]volume={E.get('music_db', 0)}dB,apad[m];[1][m]amix=inputs=2:duration=first:normalize=0[c]"
-mix += f";[c]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]"
-sh(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-t', str(total), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out])
+# measure, then one straight gain with a limiter: keeps the quiet passages quiet, which loudnorm's live mode does not
+r = subprocess.run(['ffmpeg', '-hide_banner', '-y', *ins, '-filter_complex', mix+';[c]ebur128[o]', '-map', '[o]', '-t', str(total), '-f', 'null', '-'], capture_output=True, text=True).stderr
+I = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]); gain = E.get('lufs', -14)-I+.4; mix += f";[c]volume={gain:.2f}dB,alimiter=limit=0.82:attack=2:release=80:level=false,aresample=48000[a]"
+sh(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-t', str(total), '-c:v', 'libx264', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out])
 print('wrote', out, f'{total:.2f}s')
